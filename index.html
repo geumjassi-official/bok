@@ -847,7 +847,7 @@ $("share").addEventListener("click",async()=>{
   if(!current)return;
   const url=shareURL();
   if(typeof navigator.share==="function"&&url){
-    try{await navigator.share({title:"2027 금자씨 복부적",text:shareText(url),url:url});return;}
+    try{await navigator.share({title:"2027 금자씨 복부적",text:shareText(""),url:url});return;}
     catch(e){if(e&&e.name==="AbortError")return;}
   }
   openShareModal();
