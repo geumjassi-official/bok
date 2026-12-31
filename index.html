@@ -140,6 +140,10 @@ input:focus,textarea:focus{outline:2px solid #b19870;outline-offset:1px}
 .share-dialog .btn-primary{margin-top:15px}
 .share-dialog .btn-plain{margin-top:3px}
 .share-note{font-size:15px;line-height:1.5;color:#7a4a22;margin:10px 0 0;word-break:keep-all}
+.save-dialog{max-width:384px}
+.save-preview{margin:0 0 2px;background:#fffdf5;border:1px solid var(--hairline);border-radius:13px;padding:8px}
+.save-preview img{display:block;width:100%;height:auto;border-radius:8px;-webkit-touch-callout:default;user-select:none}
+.save-note{font-size:15px;line-height:1.5;color:#7a4a22;margin:10px 0 0;word-break:keep-all}
 .opening{position:fixed;inset:0;z-index:14;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#fff9e9,#f3e4c5);overflow:hidden;text-align:center;opacity:1;transition:opacity .35s ease}
 /* 끝날 때 툭 끊기지 않게 마지막 0.35초 동안 opacity 1→0 페이드아웃(카드 상승과 크로스페이드) */
 .opening.fade-out{opacity:0;pointer-events:none}
@@ -235,6 +239,18 @@ input:focus,textarea:focus{outline:2px solid #b19870;outline-offset:1px}
     <button type="button" class="btn btn-primary" id="share-copy">복사하기</button>
     <p class="share-note" id="share-note" role="status" aria-live="polite" hidden></p>
     <button type="button" class="btn btn-plain" id="share-close">닫기</button>
+  </div>
+</div>
+<div class="share-modal" id="save-modal" hidden>
+  <button type="button" class="share-backdrop" id="save-backdrop" aria-label="닫기" tabindex="-1"></button>
+  <div class="share-dialog save-dialog" role="dialog" aria-modal="true" aria-labelledby="save-title">
+    <button type="button" class="share-x" id="save-close-x" aria-label="닫기">×</button>
+    <h3 id="save-title">사진으로 저장하기</h3>
+    <p class="share-sub" id="save-sub">아래 카드를 길게 눌러 ‘사진 저장’을 선택하세요.</p>
+    <div class="save-preview"><img id="save-preview-img" alt="저장할 복부적 카드" width="1080" height="1350"></div>
+    <button type="button" class="btn btn-primary" id="save-share" hidden>공유로 저장하기</button>
+    <p class="save-note" id="save-note" role="status" aria-live="polite" hidden></p>
+    <button type="button" class="btn btn-plain" id="save-close">닫기</button>
   </div>
 </div>
 <div class="opening" id="opening" role="status" aria-live="polite" hidden>
@@ -710,6 +726,7 @@ let openingHideTimer=0;
 function openResult(f){
   // The image contains the same exact 1080 x 1350 pixels that will be saved.
   // The hero illustration stays separate from the canvas (no tainted-CORS risks).
+  releaseSaveBlob();
   imageURL=drawCard(f);current=f;lastIndex=f.index;
   const [key,catchline,quote,...rx]=f.data;
   $("card-preview").src=imageURL;
@@ -719,6 +736,7 @@ function openResult(f){
   if(reducedMotion()){$("opening").hidden=true;$("opening").classList.remove("play","fade-out");}
   else{$("opening").classList.add("fade-out");openingHideTimer=setTimeout(()=>{$("opening").hidden=true;$("opening").classList.remove("play","fade-out");},360);}
   closeShareModal();
+  closeSaveModal();
   resetSaveLabel();
   showScreen("result","result-title");
 }
@@ -760,24 +778,131 @@ $("again").addEventListener("click",()=>startDraw(true));
 $("another").addEventListener("click",()=>{
   if(busy)return;
   $("name").value="";recipientName="";current=null;imageURL="";
+  closeSaveModal();releaseSaveBlob();$("save-preview-img").removeAttribute("src");
   resetSaveLabel();
   showScreen("name-screen","name-title",true);
   try{$("name").focus({preventScroll:true});}catch(e){try{$("name").focus();}catch(e2){}}
 });
-let saveLabelTimer=0;
+let saveLabelTimer=0,saveBlobURL="",saveBlobFile=null,saveBlobTimer=0;
 function resetSaveLabel(){
   clearTimeout(saveLabelTimer);saveLabelTimer=0;
   $("save-image").textContent="이미지 저장";
 }
-$("save-image").addEventListener("click",()=>{
-  if(!current||!imageURL||busy)return;
-  const a=document.createElement("a");a.href=imageURL;a.download="2027-금자씨-복부적-"+current.data[0]+".png";
-  document.body.appendChild(a);a.click();a.remove();
-  // 조용히 저장하고, 버튼 글씨만 1.5초 동안 '저장됨'으로 알려 준다.
+function flashSaveLabel(text,ms){
   clearTimeout(saveLabelTimer);
-  $("save-image").textContent="저장됨";
-  saveLabelTimer=setTimeout(resetSaveLabel,1500);
+  $("save-image").textContent=text;
+  saveLabelTimer=setTimeout(resetSaveLabel,ms||1600);
+}
+function saveFileName(){
+  return "2027-금자씨-복부적-"+(current&&current.data?current.data[0]:"복")+".png";
+}
+// data: URL을 atob로 직접 풀어 Blob으로 바꾼다(fetch 불필요, CSP·file://에서도 동작).
+function dataURLToBlob(dataURL){
+  const m=/^data:([^;,]*)(;base64)?,/.exec(dataURL||"");
+  if(!m)throw new Error("not a data URL");
+  const type=m[1]||"image/png",payload=dataURL.slice(m[0].length);
+  let bytes;
+  if(m[2]){
+    const bin=atob(payload);bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  }else{
+    bytes=new TextEncoder().encode(decodeURIComponent(payload));
+  }
+  return new Blob([bytes],{type:type});
+}
+function releaseSaveBlob(){
+  clearTimeout(saveBlobTimer);saveBlobTimer=0;
+  saveBlobFile=null;
+  if(saveBlobURL){try{URL.revokeObjectURL(saveBlobURL);}catch(e){}saveBlobURL="";}
+}
+function ensureSaveBlob(){
+  if(saveBlobURL&&saveBlobFile)return;
+  const blob=dataURLToBlob(imageURL);
+  saveBlobURL=URL.createObjectURL(blob);
+  try{saveBlobFile=new File([blob],saveFileName(),{type:"image/png"});}
+  catch(e){saveBlobFile=blob;try{saveBlobFile.name=saveFileName();}catch(e2){}}
+}
+// 인앱 웹뷰(카카오톡·인스타그램·네이버·라인·페이스북·피클 등)는 파일 다운로드를 막는 경우가 많다.
+function isInAppWebView(){
+  const ua=navigator.userAgent||"";
+  if(/KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER|DaumApps|Snapchat|TikTok|musical_ly|Twitter|WhatsApp|Pinterest|Pickle/i.test(ua))return true;
+  if(/;\s*wv\)/i.test(ua))return true;
+  // iOS WKWebView(인앱·앱 래퍼)는 Safari/ 토큰이 없다. CriOS·FxiOS·EdgiOS는 Safari를 갖고 있어 제외된다.
+  if(/iPhone|iPad|iPod/.test(ua)&&/AppleWebKit/.test(ua)&&!/Safari\//.test(ua))return true;
+  return false;
+}
+function canShareFile(){
+  try{return !!(saveBlobFile&&navigator.canShare&&navigator.share&&navigator.canShare({files:[saveBlobFile]}));}
+  catch(e){return false;}
+}
+function setSaveNote(text){
+  $("save-note").textContent=text||"";$("save-note").hidden=!text;
+}
+function openSaveModal(){
+  $("save-preview-img").src=imageURL;
+  const share=canShareFile();
+  $("save-share").hidden=!share;
+  $("save-sub").textContent=share?"‘공유로 저장하기’를 누르거나, 아래 카드를 길게 눌러 저장하세요.":"아래 카드를 길게 눌러 ‘사진 저장’을 선택하세요.";
+  setSaveNote("");
+  $("save-modal").hidden=false;
+  document.body.classList.add("share-open");
+  try{$("save-close-x").focus({preventScroll:true});}catch(e){}
+}
+function closeSaveModal(){
+  if($("save-modal").hidden)return;
+  $("save-modal").hidden=true;
+  if($("share-modal").hidden)document.body.classList.remove("share-open");
+  if(screen==="result"){try{$("save-image").focus({preventScroll:true});}catch(e){}}
+}
+async function shareCardAsFile(){
+  if(!canShareFile())return "unsupported";
+  try{
+    await navigator.share({files:[saveBlobFile],title:"2027 금자씨 복부적"});
+    return "shared";
+  }catch(e){
+    if(e&&e.name==="AbortError")return "cancelled";
+    return "failed";
+  }
+}
+$("save-image").addEventListener("click",async()=>{
+  if(!current||!imageURL||busy)return;
+  showStatus("");
+  try{ensureSaveBlob();}
+  catch(e){
+    // Blob 변환조차 안 되면 data URL 이미지라도 길게 눌러 저장할 수 있게 안내한다.
+    openSaveModal();return;
+  }
+  // 1) 인앱 웹뷰: 공유 시트(파일 공유) → 길게 눌러 저장 안내 모달 순서로 폴백
+  if(isInAppWebView()){
+    const result=await shareCardAsFile();
+    if(result==="shared"){flashSaveLabel("완료");return;}
+    if(result==="cancelled")return;
+    openSaveModal();
+    if(result==="failed")setSaveNote("공유 시트를 열지 못했어요. 아래 카드를 길게 눌러 저장해 주세요.");
+    return;
+  }
+  // 2) 일반 브라우저(Chrome·Safari·삼성인터넷 등): blob: URL로 내려받기
+  try{
+    const a=document.createElement("a");
+    a.href=saveBlobURL;a.download=saveFileName();a.rel="noopener";
+    document.body.appendChild(a);a.click();a.remove();
+    flashSaveLabel("저장됨");
+    // 방금 만든 blob URL은 바로 지우지 않고 여유 있게 60초 뒤에 정리한다.
+    clearTimeout(saveBlobTimer);saveBlobTimer=setTimeout(releaseSaveBlob,60000);
+  }catch(e){
+    openSaveModal();
+  }
 });
+$("save-share").addEventListener("click",async()=>{
+  if(!current||!imageURL)return;
+  const result=await shareCardAsFile();
+  if(result==="shared"){closeSaveModal();flashSaveLabel("완료");return;}
+  if(result==="cancelled")return;
+  setSaveNote("공유 시트를 열지 못했어요. 아래 카드를 길게 눌러 저장해 주세요.");
+});
+$("save-close").addEventListener("click",closeSaveModal);
+$("save-close-x").addEventListener("click",closeSaveModal);
+$("save-backdrop").addEventListener("click",closeSaveModal);
 function shareURL(){
   if(location.protocol==="https:"||location.protocol==="http:"){
     const u=new URL(location.href);u.hash="";return u.href;
@@ -861,6 +986,7 @@ $("public-link").addEventListener("input",()=>{
   if($("share-copy").classList.contains("copied")||!$("share-note").hidden)resetCopyButton();
 });
 document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("save-modal").hidden){closeSaveModal();return;}
   if(e.key==="Escape"&&!$("share-modal").hidden)closeShareModal();
 });
 // v12: 모바일 눌림 피드백 — 손가락이 닿는 순간 .is-pressed로 눌린 모양(:active와 같은 축소·그림자)을
