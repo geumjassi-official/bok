@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faeace">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
 <!-- og:image·twitter:image·og:url은 GitHub Pages 배포 주소(https://geumjassi-official.github.io/bok/) 기준 절대 URL입니다. -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://geumjassi-official.github.io/bok/">
@@ -34,22 +35,24 @@
   font-display:swap;
 }
 :root{
+  color-scheme:only light!important;
   --red:#991B1B;--red-active:#821717;--ink:#352C25;--muted:#776B60;--hairline:#D6C7B2;
   --paper:#fff9ea;--font-display:'Recipekorea',sans-serif;--font-body:'Pretendard Variable','Pretendard',sans-serif;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{min-height:100%;scroll-behavior:auto;overflow-x:hidden}
+html{min-height:100%;scroll-behavior:auto;overflow-x:hidden;background-color:#faeace;color:#352C25;color-scheme:only light!important;forced-color-adjust:none}
 body{
-  margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 27%,#fff8e8 0%,#faefd8 59%,#f3e3c6 100%);
+  margin:0;min-height:100vh;background-color:#faeace;background-image:radial-gradient(ellipse at 50% 27%,#fff8e8 0%,#faefd8 59%,#f3e3c6 100%);
   color:var(--ink);font:400 16px/1.55 var(--font-body);-webkit-tap-highlight-color:transparent;overflow-x:hidden;
+  color-scheme:only light!important;forced-color-adjust:none;
 }
 /* Step 1: the page paper matches the hanji edge color so the illustration melts into one continuous sheet. */
-body[data-screen="greeting-screen"]{background:radial-gradient(ellipse 86% 58% at 50% 42%,#faedd4 0%,#faeace 54%,#f9e8cb 100%)}
+body[data-screen="greeting-screen"]{background-color:#faeace;background-image:radial-gradient(ellipse 86% 58% at 50% 42%,#faedd4 0%,#faeace 54%,#f9e8cb 100%)}
 body.share-open{overflow:hidden}
 button,input,textarea,a{font:inherit;-webkit-tap-highlight-color:transparent}
 button,a{touch-action:manipulation}
-button{cursor:pointer}
+button{cursor:pointer;color-scheme:only light}
 button:disabled{cursor:wait}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #AD853D;outline-offset:4px}
 .shell{position:relative;z-index:1;width:100%;max-width:460px;margin:0 auto;padding:0 16px;min-height:100vh;min-height:100svh}
@@ -57,7 +60,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .screen.enter{animation:screenIn .30s cubic-bezier(.2,.7,.3,1) both}
 @keyframes screenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 /* Step 3 진입: 한지 배경 0.35s 크로스페이드 + 복부적 카드 0.6s 상승 페이드인 */
-.hanji-layer{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s ease;background:radial-gradient(ellipse 92% 62% at 50% 30%,#fff6e0 0%,#f8e9cc 54%,#efdcb6 100%)}
+.hanji-layer{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s ease;background-color:#efdcb6;background-image:radial-gradient(ellipse 92% 62% at 50% 30%,#fff6e0 0%,#f8e9cc 54%,#efdcb6 100%)}
 body[data-screen="result"] .hanji-layer{opacity:1}
 #result.enter{animation:none}
 #result.enter .art-frame{animation:cardRise .6s cubic-bezier(.22,1,.36,1) both}
@@ -78,7 +81,7 @@ body[data-screen="result"] .hanji-layer{opacity:1}
 .name-screen{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:28px 0 max(28px,env(safe-area-inset-bottom))}
 .name-card{width:100%;max-width:390px;border:1px solid var(--hairline);border-radius:20px;padding:36px 24px 30px;background:rgba(255,251,240,.82)}
 .name-card h2{font:700 clamp(24px,6.8vw,30px)/1.42 var(--font-display);letter-spacing:-.045em;color:var(--red);text-align:center;margin:0 0 28px;word-break:keep-all}
-input,textarea{width:100%;min-width:0;background:#fffdf5;color:var(--ink);border:1px solid var(--hairline);border-radius:12px;min-height:58px;padding:15px 16px;font:500 18px/1.5 var(--font-body);box-shadow:none}
+input,textarea{width:100%;min-width:0;color-scheme:only light;background:#fffdf5;color:var(--ink);border:1px solid var(--hairline);border-radius:12px;min-height:58px;padding:15px 16px;font:500 18px/1.5 var(--font-body);box-shadow:none}
 input::placeholder,textarea::placeholder{color:#7c7265;opacity:1;font-weight:500}
 input::placeholder{font-size:18px;letter-spacing:-.02em}
 #name{text-align:center}
@@ -169,6 +172,46 @@ input:focus,textarea:focus{outline:2px solid #b19870;outline-offset:1px}
 .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;padding:0;margin:-1px;border:0;clip:rect(0,0,0,0);white-space:nowrap}
 @media(max-width:380px){.shell{padding:0 12px}.greeting h1{font-size:clamp(28px,8.9vw,34px)}.name-card{padding:31px 20px 25px}input::placeholder{font-size:18px}.tap-hint{font-size:17px}}
 @media(min-width:600px){.greeting-screen{max-width:425px;margin:auto;padding-top:28px}.result-screen{padding-top:22px}}
+/* ── 한지 라이트 톤 고정: OS·브라우저 자동 다크모드(Chrome Android Dark theme for sites·삼성 인터넷 다크모드 등) 대응 ── */
+:root,html,body{color-scheme:only light!important}
+html,body{background-color:#faeace;color:#352C25}
+body{background-color:#faeace;background-image:radial-gradient(ellipse at 50% 27%,#fff8e8 0%,#faefd8 59%,#f3e3c6 100%)}
+body[data-screen="greeting-screen"]{background-color:#faeace;background-image:radial-gradient(ellipse 86% 58% at 50% 42%,#faedd4 0%,#faeace 54%,#f9e8cb 100%)}
+.hanji-layer{background-color:#efdcb6;background-image:radial-gradient(ellipse 92% 62% at 50% 30%,#fff6e0 0%,#f8e9cc 54%,#efdcb6 100%)}
+input,textarea{color-scheme:only light;background-color:#fffdf5;color:#352C25;caret-color:#352C25}
+input::placeholder,textarea::placeholder{color:#7c7265}
+button{color-scheme:only light}
+.name-card{background-color:rgba(255,251,240,.82);color:#352C25}
+.btn-primary{background-color:#991B1B;color:#fffaf2}
+.btn-ghost{background-color:rgba(255,251,240,.54);color:#493b2f}
+.btn-music{background-color:#f0e2c2;color:#5a3d1a}
+.btn-plain{background-color:transparent;color:#5c5348}
+.btn-reset{background-color:transparent;color:#6f5c49}
+.art-frame{background-color:#f9e9c9}
+.share-dialog,.save-dialog{color-scheme:only light;background-color:#fff9ed;color:#352C25}
+.share-preview,.save-preview{background-color:#fffdf5;color:#352C25}
+.share-backdrop{background-color:rgba(53,44,37,.46)}
+.share-x{background-color:transparent;color:#6b5c4d}
+.opening{background-color:#fff9e9;background-image:radial-gradient(ellipse at 50% 45%,#fff9e9,#f3e4c5);color:#352C25}
+.sound-toggle{background-color:rgba(255,249,234,.66);color:#7c5a3c}
+@media (prefers-color-scheme:dark){
+  :root,html,body{color-scheme:only light!important}
+  :root{--red:#991B1B;--red-active:#821717;--ink:#352C25;--muted:#776B60;--hairline:#D6C7B2;--paper:#fff9ea}
+  html,body{background-color:#faeace;color:#352C25}
+  body{background-color:#faeace;background-image:radial-gradient(ellipse at 50% 27%,#fff8e8 0%,#faefd8 59%,#f3e3c6 100%)}
+  body[data-screen="greeting-screen"]{background-color:#faeace;background-image:radial-gradient(ellipse 86% 58% at 50% 42%,#faedd4 0%,#faeace 54%,#f9e8cb 100%)}
+  .hanji-layer{background-color:#efdcb6;background-image:radial-gradient(ellipse 92% 62% at 50% 30%,#fff6e0 0%,#f8e9cc 54%,#efdcb6 100%)}
+  .name-card{background-color:rgba(255,251,240,.82);color:#352C25}
+  input,textarea{color-scheme:only light;background-color:#fffdf5;color:#352C25}
+  button{color-scheme:only light}
+  .btn-primary{background-color:#991B1B;color:#fffaf2}
+  .btn-ghost{background-color:rgba(255,251,240,.54);color:#493b2f}
+  .btn-music{background-color:#f0e2c2;color:#5a3d1a}
+  .share-dialog,.save-dialog{background-color:#fff9ed;color:#352C25}
+  .share-preview,.save-preview{background-color:#fffdf5;color:#352C25}
+  .opening{background-color:#fff9e9;color:#352C25}
+  .sound-toggle{background-color:rgba(255,249,234,.66);color:#7c5a3c}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;will-change:auto!important}
   .opening.play .opening-cover{opacity:0}
