@@ -908,7 +908,7 @@ async function shareCardAsFile(){
   }
 }
 $("save-image").addEventListener("click",async()=>{
-  if(!current||!imageURL||busy)return;
+  if(!current||!imageURL||busy||shareBusy)return;
   showStatus("");
   try{ensureSaveBlob();}
   catch(e){
@@ -937,7 +937,7 @@ $("save-image").addEventListener("click",async()=>{
   }
 });
 $("save-share").addEventListener("click",async()=>{
-  if(!current||!imageURL)return;
+  if(!current||!imageURL||shareBusy)return;
   const result=await shareCardAsFile();
   if(result==="shared"){closeSaveModal();flashSaveLabel("완료");return;}
   if(result==="cancelled")return;
@@ -1011,14 +1011,57 @@ async function copyShareMessage(){
     $("share-note").textContent="자동 복사가 안 됐어요. 위 문구를 길게 눌러 복사해 주세요.";$("share-note").hidden=false;
   }
 }
+// 공유하기: 뽑은 복부적 카드 PNG와 링크를 함께 공유한다.
+// files와 url을 함께 넘기면 공유 시트·앱에 따라 링크가 빠지거나 두 번 붙을 수 있어,
+// 링크는 text 안에 shareText(url)로 정확히 한 번만 넣고 url 필드는 쓰지 않는다.
+let shareBusy=false;
+function shareCardFile(){
+  ensureSaveBlob();
+  if(!saveBlobFile)throw new Error("no card file");
+  return saveBlobFile;
+}
+function canShareCardWithText(text){
+  try{
+    if(typeof navigator.share!=="function"||typeof navigator.canShare!=="function")return false;
+    if(navigator.canShare({files:[saveBlobFile],text:text}))return true;
+    return !!navigator.canShare({files:[saveBlobFile]});
+  }catch(e){return false;}
+}
+async function shareCardWithText(text){
+  // "shared" | "cancelled" | "unsupported" | "failed"
+  if(!canShareCardWithText(text))return "unsupported";
+  try{await navigator.share({files:[saveBlobFile],text:text});return "shared";}
+  catch(e){if(e&&e.name==="AbortError")return "cancelled";return "failed";}
+}
+async function shareLinkOnlyFallback(url){
+  try{await navigator.share({title:"2027 금자씨 복부적",text:shareText(""),url:url});return "shared";}
+  catch(e){if(e&&e.name==="AbortError")return "cancelled";return "failed";}
+}
 $("share").addEventListener("click",async()=>{
-  if(!current)return;
-  const url=shareURL();
-  if(typeof navigator.share==="function"&&url){
-    try{await navigator.share({title:"2027 금자씨 복부적",text:shareText(""),url:url});return;}
-    catch(e){if(e&&e.name==="AbortError")return;}
-  }
-  openShareModal();
+  if(!current||shareBusy)return;
+  shareBusy=true;
+  try{
+    const url=shareURL();
+    if(typeof navigator.share==="function"&&url){
+      showStatus("");
+      let imageReady=false;
+      try{imageReady=!!shareCardFile();}catch(e){}
+      if(imageReady){
+        const withImage=await shareCardWithText(shareText(url));
+        // 공유 시트를 사용자가 닫은 경우(AbortError)는 아무것도 다시 띄우지 않는다.
+        if(withImage==="shared"||withImage==="cancelled")return;
+      }
+      // 이미지 공유를 지원하지 않거나 실패하면 기존처럼 링크+문구로 공유한다.
+      const linkOnly=await shareLinkOnlyFallback(url);
+      if(linkOnly==="shared"||linkOnly==="cancelled")return;
+      openShareModal();
+      return;
+    }
+    // navigator.share가 없는 환경(PC 브라우저 등): 링크 복사 모달 + 이미지 저장 안내
+    openShareModal();
+    $("share-note").textContent="이미지도 함께 보내려면 ‘이미지 저장’으로 카드를 저장한 뒤 보내 보세요.";
+    $("share-note").hidden=false;
+  }finally{shareBusy=false;}
 });
 $("share-copy").addEventListener("click",copyShareMessage);
 $("share-close").addEventListener("click",closeShareModal);
